@@ -1,0 +1,245 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+input ApproveTimeOffRequestInput {
+  comment: String
+  expectedVersion: Int!
+  idempotencyKey: ID!
+  requestId: ID!
+}
+
+union ApproveTimeOffRequestResult = GqlDuplicateIdempotencyKey | GqlRequestNotFound | GqlSelfApprovalNotAllowed | GqlStaleVersion | GqlTimeOffRequestApprovalFailed | GqlTimeOffRequestApproved
+
+enum BalanceFreshness {
+  HCM_VERIFIED
+  LOCAL_LATEST
+}
+
+input CancelTimeOffRequestInput {
+  expectedVersion: Int!
+  idempotencyKey: ID!
+  reason: String
+  requestId: ID!
+}
+
+union CancelTimeOffRequestResult = GqlCancellationWindowClosed | GqlDuplicateIdempotencyKey | GqlRequestNotCancellable | GqlRequestNotFound | GqlStaleVersion | GqlTimeOffRequestCancellationInitiated
+
+enum DriftIncidentStatus {
+  OPEN
+  RESOLVED
+}
+
+enum DriftSeverity {
+  HIGH
+  LOW
+  MEDIUM
+}
+
+type GqlBalance {
+  availableDays: Float!
+  employee: GqlEmployee!
+  freshness: BalanceFreshness!
+  hcmBaseDays: Float!
+  lastSyncedAt: String!
+  leaveType: LeaveType!
+  locationId: String!
+  reservedDays: Float!
+}
+
+type GqlCancellationWindowClosed {
+  message: String!
+  requestStartDate: String!
+}
+
+type GqlDriftIncident {
+  createdAt: String!
+  employeeId: String!
+  hcmValue: Float!
+  id: ID!
+  leaveType: String!
+  locationId: String!
+  ourHcmBase: Float!
+  reconciliationRunId: String!
+  resolvedAt: String
+  severity: DriftSeverity!
+  status: DriftIncidentStatus!
+  unexplainedDelta: Float!
+}
+
+type GqlDuplicateIdempotencyKey {
+  existingRequestId: ID!
+  message: String!
+}
+
+type GqlEmployee {
+  displayName: String!
+  id: ID!
+  locationId: String!
+}
+
+type GqlInsufficientBalance {
+  availableDays: Float!
+  leaveType: LeaveType!
+  message: String!
+  requestedDays: Float!
+}
+
+type GqlInvalidDateRange {
+  message: String!
+}
+
+type GqlInvalidDimensionCombination {
+  employeeId: String!
+  leaveType: LeaveType!
+  locationId: String!
+  message: String!
+}
+
+type GqlOverlappingRequest {
+  message: String!
+  overlappingRequestId: ID!
+}
+
+type GqlPastDateNotAllowed {
+  earliestAllowedDate: String!
+  message: String!
+}
+
+type GqlReconciliationRun {
+  finishedAt: String
+  id: ID!
+  recordsAutoResolved: Int!
+  recordsChecked: Int!
+  recordsEscalated: Int!
+  recordsWithDrift: Int!
+  startedAt: String!
+  status: ReconciliationRunStatus!
+  type: ReconciliationRunType!
+}
+
+type GqlRequestNotCancellable {
+  currentState: TimeOffRequestState!
+  message: String!
+}
+
+type GqlRequestNotFound {
+  message: String!
+  requestId: ID!
+}
+
+type GqlSelfApprovalNotAllowed {
+  message: String!
+}
+
+type GqlStaleVersion {
+  currentVersion: Int!
+  expectedVersion: Int!
+  message: String!
+}
+
+type GqlTimeOffRequest {
+  createdAt: String!
+  dayCount: Float!
+  employee: GqlEmployee!
+  endDate: String!
+  id: ID!
+  leaveType: LeaveType!
+  locationId: String!
+  reason: String
+  startDate: String!
+  state: TimeOffRequestState!
+  transitions: [GqlTimeOffRequestTransition!]!
+  updatedAt: String!
+}
+
+type GqlTimeOffRequestApprovalFailed {
+  currentState: TimeOffRequestState!
+  message: String!
+}
+
+type GqlTimeOffRequestApproved {
+  request: GqlTimeOffRequest!
+}
+
+type GqlTimeOffRequestCancellationInitiated {
+  request: GqlTimeOffRequest!
+}
+
+type GqlTimeOffRequestSubmitted {
+  request: GqlTimeOffRequest!
+}
+
+type GqlTimeOffRequestTransition {
+  fromState: TimeOffRequestState
+  id: ID!
+  occurredAt: String!
+  reason: String
+  toState: TimeOffRequestState!
+  triggeredBy: String
+}
+
+enum LeaveType {
+  BEREAVEMENT
+  PARENTAL
+  PTO
+  SICK
+}
+
+type Mutation {
+  approveTimeOffRequest(input: ApproveTimeOffRequestInput!): ApproveTimeOffRequestResult!
+  cancelTimeOffRequest(input: CancelTimeOffRequestInput!): CancelTimeOffRequestResult!
+  resolveDriftIncident(correctionDelta: Float, incidentId: ID!, note: String!, resolvedBy: String!): Boolean!
+  submitTimeOffRequest(input: SubmitTimeOffRequestInput!): SubmitTimeOffRequestResult!
+  triggerReconciliation: Boolean!
+}
+
+type Query {
+  allBalances(employeeId: ID!): [GqlBalance!]!
+  driftIncidents(status: DriftIncidentStatus): [GqlDriftIncident!]!
+  myBalance(employeeId: ID!, freshness: BalanceFreshness! = LOCAL_LATEST, leaveType: LeaveType!): GqlBalance!
+  myTimeOffRequests(employeeId: ID!): [GqlTimeOffRequest!]!
+  reconciliationRuns: [GqlReconciliationRun!]!
+  teamTimeOffRequests(managerId: ID!): [GqlTimeOffRequest!]!
+  timeOffRequest(id: ID!): GqlTimeOffRequest
+}
+
+enum ReconciliationRunStatus {
+  COMPLETED
+  FAILED
+  RUNNING
+}
+
+enum ReconciliationRunType {
+  BATCH_FULL
+  DRIFT_SWEEP
+  INCREMENTAL
+}
+
+input SubmitTimeOffRequestInput {
+  employeeId: ID!
+  endDate: String!
+  idempotencyKey: ID!
+  leaveType: LeaveType!
+  locationId: String!
+  reason: String
+  startDate: String!
+}
+
+union SubmitTimeOffRequestResult = GqlDuplicateIdempotencyKey | GqlInsufficientBalance | GqlInvalidDateRange | GqlInvalidDimensionCombination | GqlOverlappingRequest | GqlPastDateNotAllowed | GqlTimeOffRequestSubmitted
+
+type Subscription {
+  timeOffRequestUpdated(requestId: ID!): GqlTimeOffRequest!
+}
+
+enum TimeOffRequestState {
+  APPROVED_PENDING_HCM
+  CANCELLED
+  CANCEL_FAILED
+  CANCEL_REQUESTED
+  CONFIRMED
+  FAILED_HCM_UNREACHABLE
+  PENDING_APPROVAL
+  REJECTED_BY_HCM
+  REJECTED_BY_MANAGER
+}
